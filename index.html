@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gabydocurinhas 🍓</title>
+<link rel="icon" type="image/png" href="logo.png">
+
+
+
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial;background:#fff0f5;color:#4a2c3a}
+
+.banner{
+  background:linear-gradient(135deg,#f8c1d9,#e48bb5);
+  text-align:center;
+  padding:35px;
+  color:#fff;
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:30px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:25px;
+}
+
+.card{
+  background:#fff;
+  padding:15px;
+  border-radius:18px;
+  text-align:center;
+  box-shadow:0 6px 18px rgba(0,0,0,.15);
+}
+
+.card button{
+  margin-top:10px;
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:20px;
+  background:#e48bb5;
+  color:#fff;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+#carrinho{
+  max-width:700px;
+  margin:25px auto;
+  background:#fff;
+  padding:20px;
+  border-radius:18px;
+  box-shadow:0 6px 18px rgba(0,0,0,.15);
+}
+
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.6);
+}
+.modal-content{
+  background:#fff0f5;
+  margin:5% auto;
+  padding:20px;
+  max-width:900px;
+  border-radius:20px;
+}
+.close{float:right;font-size:28px;cursor:pointer}
+
+.sabores-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:15px;
+}
+
+.sabor-card{
+  background:#fff;
+  padding:10px;
+  border-radius:15px;
+  text-align:center;
+}
+
+.sabor-card img{
+  width:100%;
+  height:110px;
+  object-fit:cover;
+  border-radius:10px;
+}
+
+.qtd-control{
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  margin:8px 0;
+}
+
+.qtd-control button{
+  width:30px;height:30px;
+  border-radius:50%;
+  border:none;
+  background:#e48bb5;
+  color:#fff;
+  cursor:pointer;
+}
+
+#contador{
+  margin:10px 0;
+  font-weight:bold;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<section class="banner">
+  <h1>Gabydocurinhas 🍓</h1>
+  <p>Minha vida é um doce</p>
+</section>
+
+<div class="container">
+  <div class="card">
+    <h3>Brigadeiro Gourmet</h3>
+    <p>R$ 5,00</p>
+    <button onclick="abrirModal('brigadeiro')">Adicionar</button>
+  </div>
+
+  <div class="card">
+    <h3>Caixa de Brigadeiros (4 un)</h3>
+    <p>R$ 25,00</p>
+    <button onclick="abrirModal('caixa')">Adicionar</button>
+  </div>
+
+  <div class="card">
+    <h3>Chup-chup Gourmet</h3>
+    <p>R$ 5,00</p>
+    <button onclick="abrirModal('chupchup')">Adicionar</button>
+  </div>
+
+  <div class="card">
+    <h3>Bolo no Pote</h3>
+    <p>R$ 10,00</p>
+    <button onclick="abrirModal('bolo')">Adicionar</button>
+  </div>
+</div>
+
+<div id="carrinho">
+  <h2>🛒 Carrinho</h2>
+  <div id="itens"></div>
+  <p id="total">Total: R$ 0,00</p>
+  <button onclick="finalizarWhatsApp()" style="
+    width:100%;
+    background:#25D366;
+    color:#fff;
+    padding:12px;
+    border:none;
+    border-radius:20px">
+    Finalizar no WhatsApp
+  </button>
+</div>
+
+<div id="modalSabores" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="fecharModal()">&times;</span>
+    <h2 id="tituloModal"></h2>
+    <p id="contador"></p>
+    <div id="listaSabores" class="sabores-grid"></div>
+
+    <button onclick="adicionarSelecionados()" style="
+      width:100%;
+      margin-top:15px;
+      padding:12px;
+      border:none;
+      border-radius:20px;
+      background:#e48bb5;
+      color:#fff">
+      Adicionar ao carrinho
+    </button>
+  </div>
+</div>
+
+<script>
+let cart=[];
+let produtoAtual=null;
+
+const produtos={
+  brigadeiro:{nome:"Brigadeiro Gourmet",preco:5,sabores:["tradicional","ninho","nutella","churros"],limite:null},
+  caixa:{nome:"Caixa de Brigadeiros (4 un)",preco:25,sabores:["tradicional","ninho","nutella","churros"],limite:4},
+  chupchup:{nome:"Chup-chup Gourmet",preco:5,sabores:["morango","coco","chocolate"],limite:null},
+  bolo:{nome:"Bolo no Pote",preco:10,sabores:["chocolate","ninho","prestigio"],limite:null}
+};
+
+function abrirModal(tipo){
+  produtoAtual=produtos[tipo];
+  document.getElementById("tituloModal").innerText=produtoAtual.nome;
+  const lista=document.getElementById("listaSabores");
+  lista.innerHTML="";
+
+  produtoAtual.sabores.forEach((s,i)=>{
+    lista.innerHTML+=`
+      <div class="sabor-card">
+        <img src="img/${tipo==='caixa'?'brigadeiro':tipo}/${s}.jpg">
+        <p>${s}</p>
+        <div class="qtd-control">
+          <button onclick="alterarQtd(${i},-1)">➖</button>
+          <span id="qtd-${i}">0</span>
+          <button onclick="alterarQtd(${i},1)">➕</button>
+        </div>
+      </div>
+    `;
+  });
+
+  atualizarContador();
+  document.getElementById("modalSabores").style.display="block";
+}
+
+function alterarQtd(i,v){
+  const el=document.getElementById(`qtd-${i}`);
+  let totalSelecionado=0;
+  document.querySelectorAll("[id^='qtd-']").forEach(e=>totalSelecionado+=Number(e.innerText));
+
+  if(produtoAtual.limite && v>0 && totalSelecionado>=produtoAtual.limite) return;
+
+  el.innerText=Math.max(0,Number(el.innerText)+v);
+  atualizarContador();
+}
+
+function atualizarContador(){
+  if(!produtoAtual.limite){
+    document.getElementById("contador").innerText="";
+    return;
+  }
+  let total=0;
+  document.querySelectorAll("[id^='qtd-']").forEach(e=>total+=Number(e.innerText));
+  document.getElementById("contador").innerText=
+    `Selecione ${produtoAtual.limite} sabores — faltam ${produtoAtual.limite-total}`;
+}
+
+function adicionarSelecionados(){
+  produtoAtual.sabores.forEach((s,i)=>{
+    const qtd=Number(document.getElementById(`qtd-${i}`).innerText);
+    if(qtd>0){
+      cart.push({produto:produtoAtual.nome,sabor:s,qtd,preco:produtoAtual.preco});
+    }
+  });
+  atualizarCarrinho();
+  fecharModal();
+}
+
+function atualizarCarrinho(){
+  let html="",total=0;
+  cart.forEach(p=>{
+    total+=p.qtd*p.preco;
+    html+=`<p>${p.produto} (${p.sabor}) x${p.qtd}</p>`;
+  });
+  document.getElementById("itens").innerHTML=html;
+  document.getElementById("total").innerText="Total: R$ "+total.toFixed(2);
+}
+
+function fecharModal(){
+  document.getElementById("modalSabores").style.display="none";
+}
+
+function finalizarWhatsApp(){
+  let msg="🍓 *Pedido Gabydocurinhas* 🍓%0A%0A";
+  cart.forEach(p=>{
+    msg+=`• ${p.produto} (${p.sabor}) x${p.qtd}%0A`;
+  });
+  const total=cart.reduce((s,p)=>s+p.qtd*p.preco,0);
+  msg+=`%0A*Total:* R$ ${total.toFixed(2)}`;
+  window.open("https://wa.me/5531995117379?text="+msg,"_blank");
+}
+</script>
+
+</body>
+</html>
